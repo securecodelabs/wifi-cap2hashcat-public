@@ -7,8 +7,8 @@ or transmit traffic, and the converter's CLI is unchanged.
 Build both executables with `cargo +1.90.0 build --release --locked`, or build only
 the generator with `cargo +1.90.0 build --release --locked --bin wifi-capture-synth`.
 The Windows executable is `target/release/wifi-capture-synth.exe`; Linux omits
-`.exe`. These source additions are not included in the existing v0.2.7 release
-archives. No new release is needed to build or run them locally.
+`.exe`. Starting with v0.3.0, both executables are included under `bin/` in the
+Windows and Linux [release archives](https://github.com/securecodelabs/wifi-cap2hashcat-public/releases).
 
 ```powershell
 .\target\release\wifi-capture-synth.exe --output full.pcapng --password ABCDEF12
@@ -102,4 +102,5 @@ The tested generator executable SHA-256 values are:
 | Windows amd64 | `4ade99cfd3400889829bb9f41d4b573a0cb2feb4830798bd0b17accf87f81bcf` |
 | Linux amd64 | `bd078783f9f0ec47edf8f9a81862235665cda92af1b6df767f547176c11c7675` |
 
-These identify local tested builds, not published release assets.
+These identify the initial development builds, not published release assets.
+Use the release archive's checksum and bundled `SHA256SUMS` for release binaries.
