@@ -19,6 +19,28 @@ def check_runtime_version(binary, project, version):
     if actual != expected:
         raise SystemExit(f'Release binary reports {actual!r}; expected {expected!r}')
 
+
+def executable_files(primary, spec, platform, version, verify_version):
+    files = {}
+    suffix = '.exe' if platform == 'windows-amd64' else ''
+    for name in spec.get('executables', [spec['project']]):
+        path = primary if name == spec['project'] else primary.with_name(name + suffix)
+        if not path.is_file():
+            raise SystemExit(f'Missing release executable: {path}')
+        binary = path.read_bytes()
+        if platform == 'linux-amd64':
+            valid = binary[:6] == b'\x7fELF\x02\x01' and int.from_bytes(binary[18:20], 'little') == 62
+        else:
+            pe = int.from_bytes(binary[60:64], 'little') if len(binary) >= 64 else 0
+            valid = binary[:2] == b'MZ' and pe >= 64 and binary[pe:pe+6] == b'PE\0\0\x64\x86'
+        if not valid:
+            raise SystemExit(f'{name} must be a {platform} executable')
+        if verify_version:
+            check_runtime_version(path, name, version)
+        files['bin/' + name + suffix] = (binary, 0o755)
+    return files
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--tag',required=True)
@@ -45,23 +67,14 @@ def main():
             raise SystemExit('HEAD is not the requested release tag')
     if not re.fullmatch('[0-9a-f]{40}',commit):
         raise SystemExit('Expected a full source commit SHA')
-    binary=args.binary.read_bytes()
-    if args.platform == 'linux-amd64':
-        if binary[:6] != b'\x7fELF\x02\x01' or int.from_bytes(binary[18:20], 'little') != 62:
-            raise SystemExit('Release binary must be Linux x86-64 ELF')
-    else:
-        pe = int.from_bytes(binary[60:64], 'little') if len(binary) >= 64 else 0
-        if binary[:2] != b'MZ' or pe < 64 or binary[pe:pe+6] != b'PE\0\0\x64\x86':
-            raise SystemExit('Release binary must be Windows x86-64 PE')
     # Synthetic format fixtures use --commit; tagged releases must execute and
     # verify the artifact so a stale binary cannot be published as a new version.
-    if args.commit is None:
-        check_runtime_version(args.binary, spec['project'], version)
-    files={'bin/'+spec['project']+('.exe' if args.platform == 'windows-amd64' else ''):(binary,0o755)}
+    files=executable_files(args.binary, spec, args.platform, version, args.commit is None)
     for destination,source in spec.get('files',{}).items():
         files[destination]=((ROOT/source).read_bytes(),0o644)
     metadata={'schema_version':1,'project':spec['project'],'version':version,'tag':args.tag,
-              'commit':commit,'platform':args.platform}
+              'commit':commit,'platform':args.platform,
+              'executables':spec.get('executables', [spec['project']])}
     files['component.json']=((json.dumps(metadata,indent=2,sort_keys=True)+'\n').encode(),0o644)
     files['SHA256SUMS']=(''.join(hashlib.sha256(data).hexdigest()+'  '+name+'\n'
         for name,(data,_) in sorted(files.items())).encode(),0o644)

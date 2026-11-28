@@ -29,9 +29,12 @@ class PackagingTests(unittest.TestCase):
         else:
             self.version = re.search(r'project\(wifi_gpu VERSION ([\d.]+)', (ROOT / 'CMakeLists.txt').read_text())[1]
 
-    def package(self, platform, data, expected=0, tag=None):
+    def package(self, platform, data, expected=0, tag=None, generator_data=None, include_generator=True):
         binary = self.folder / 'binary'
         binary.write_bytes(data)
+        if include_generator:
+            generator = self.folder / ('wifi-capture-synth.exe' if platform == 'windows-amd64' else 'wifi-capture-synth')
+            generator.write_bytes(data if generator_data is None else generator_data)
         result = subprocess.run([sys.executable, str(ROOT / 'scripts/package-release.py'),
                                  '--tag', tag or 'v' + self.version, '--commit', 'a' * 40,
                                  '--platform', platform, '--binary', str(binary),
@@ -58,9 +61,13 @@ class PackagingTests(unittest.TestCase):
         with tarfile.open(path) as archive:
             self.check_license_files(archive.getnames())
             self.assertEqual(archive.extractfile('bin/' + self.project).read(), self.elf())
+            self.assertEqual(archive.extractfile('bin/wifi-capture-synth').read(), self.elf())
+            self.assertEqual(archive.getmember('bin/wifi-capture-synth').mode, 0o755)
+            self.assertIn('share/' + self.project + '/docs/synthetic.md', archive.getnames())
             meta = json.load(archive.extractfile('component.json'))
             self.assertEqual(meta['commit'], 'a' * 40)
             self.assertEqual(meta['platform'], 'linux-amd64')
+            self.assertEqual(meta['executables'], [self.project, 'wifi-capture-synth'])
             for row in archive.extractfile('SHA256SUMS').read().decode().splitlines():
                 digest, name = row.split('  ', 1)
                 self.assertEqual(digest, hashlib.sha256(archive.extractfile(name).read()).hexdigest())
@@ -71,6 +78,7 @@ class PackagingTests(unittest.TestCase):
         with zipfile.ZipFile(next((self.folder / 'dist').glob('*.zip'))) as archive:
             self.check_license_files(archive.namelist())
             self.assertEqual(archive.read('bin/' + self.project + '.exe'), self.pe())
+            self.assertEqual(archive.read('bin/wifi-capture-synth.exe'), self.pe())
             self.assertEqual(json.loads(archive.read('component.json'))['platform'], 'windows-amd64')
 
     def check_license_files(self, names):
@@ -86,6 +94,22 @@ class PackagingTests(unittest.TestCase):
                 PACKAGER.check_runtime_version(binary, self.project, self.version)
         with patch.object(PACKAGER.subprocess, 'check_output', return_value=self.project + ' ' + self.version + '\n'):
             PACKAGER.check_runtime_version(binary, self.project, self.version)
+
+    def test_checks_every_executable_version(self):
+        primary = self.folder / 'binary'
+        primary.write_bytes(self.elf())
+        (self.folder / 'wifi-capture-synth').write_bytes(self.elf())
+        spec = {'project': self.project, 'executables': [self.project, 'wifi-capture-synth']}
+        with patch.object(PACKAGER.subprocess, 'check_output', side_effect=[
+            self.project + ' ' + self.version, 'wifi-capture-synth 0.0.0'
+        ]):
+            with self.assertRaisesRegex(SystemExit, 'Release binary reports'):
+                PACKAGER.executable_files(primary, spec, 'linux-amd64', self.version, True)
+
+    def test_generator_is_required_and_must_match_platform(self):
+        self.package('linux-amd64', self.elf(), expected=1, include_generator=False)
+        self.package('linux-amd64', self.elf(), expected=1, generator_data=self.pe())
+        self.package('windows-amd64', self.pe(), expected=1, generator_data=self.elf())
 
     def test_rejects_wrong_platform_binary(self):
         self.package('linux-amd64', self.pe(), expected=1)

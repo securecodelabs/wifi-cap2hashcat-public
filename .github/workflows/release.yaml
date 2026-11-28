@@ -49,14 +49,16 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - name: Build pinned Rust executable
+      - name: Build and validate both pinned Rust executables
         env:
           RUST_VERSION: '1.90.0'
         run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal
           cargo +"$RUST_VERSION" build --release --locked
           binary=target/release/wifi-cap2hashcat
-          if [ "$RUNNER_OS" = Windows ]; then binary="$binary.exe"; fi
+          generator=target/release/wifi-capture-synth
+          if [ "$RUNNER_OS" = Windows ]; then binary="$binary.exe"; generator="$generator.exe"; fi
+          WIFI_TEST_SYNTH="$generator" python -m unittest discover -s tests -p test_synthetic_crypto.py -v
           python scripts/package-release.py --tag "$RELEASE_TAG" --platform "$PLATFORM" --binary "$binary"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -86,7 +88,7 @@ jobs:
           if gh release view "$RELEASE_TAG" --json isDraft > state.json 2>/dev/null; then
             python3 -c 'import json; assert json.load(open("state.json"))["isDraft"], "Published releases are immutable"'
           else
-            gh release create "$RELEASE_TAG" --draft --verify-tag --title "$RELEASE_TAG" --notes 'Tested Linux and Windows x86-64 executables, source provenance, and SHA-256 checksums. CI/security gates passed before publication.'
+            gh release create "$RELEASE_TAG" --draft --verify-tag --title "$RELEASE_TAG" --notes 'Includes the separate wifi-cap2hashcat converter and wifi-capture-synth generator for Linux and Windows x86-64, documentation, source provenance, and SHA-256 checksums. CI/security gates and independent EAPOL MIC validation passed before publication.'
           fi
           gh release upload "$RELEASE_TAG" dist/* --clobber
           gh release edit "$RELEASE_TAG" --draft=false --latest
