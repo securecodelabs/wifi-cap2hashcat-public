@@ -1619,9 +1619,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-anyhow 1.0.104
+anyhow 1.0.105
 License: MIT OR Apache-2.0
-Source: https://crates.io/crates/anyhow/1.0.104
+Source: https://crates.io/crates/anyhow/1.0.105
 
 --- LICENSE-APACHE ---
                               Apache License
@@ -2794,9 +2794,9 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ========================================================================
-clap 4.6.8
+clap 4.6.10
 License: MIT OR Apache-2.0
-Source: https://crates.io/crates/clap/4.6.8
+Source: https://crates.io/crates/clap/4.6.10
 
 --- LICENSE-APACHE ---
                                  Apache License
@@ -3023,9 +3023,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-clap_builder 4.6.7
+clap_builder 4.6.10
 License: MIT OR Apache-2.0
-Source: https://crates.io/crates/clap_builder/4.6.7
+Source: https://crates.io/crates/clap_builder/4.6.10
 
 --- LICENSE-APACHE ---
                                  Apache License
@@ -3252,9 +3252,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-clap_derive 4.6.8
+clap_derive 4.6.9
 License: MIT OR Apache-2.0
-Source: https://crates.io/crates/clap_derive/4.6.8
+Source: https://crates.io/crates/clap_derive/4.6.9
 
 --- LICENSE-APACHE ---
                                  Apache License
