@@ -11,6 +11,7 @@ use synthetic::{CaptureFormat, Handshake};
 
 #[derive(Parser)]
 #[command(
+    name = "wifi-capture-synth",
     version,
     about = "Generate deterministic synthetic WPA2-PSK PCAP/PCAPNG test captures"
 )]

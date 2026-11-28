@@ -7,6 +7,16 @@ fn generator() -> Command {
     Command::new(env!("CARGO_BIN_EXE_wifi-capture-synth"))
 }
 
+#[test]
+fn generator_reports_its_own_name_and_package_version() {
+    let output = generator().arg("--version").output().unwrap();
+    assert!(output.status.success());
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        format!("wifi-capture-synth {}\n", env!("CARGO_PKG_VERSION"))
+    );
+}
+
 fn summary(output: Output) -> Value {
     assert!(
         output.status.success(),
