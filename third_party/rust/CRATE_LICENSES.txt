@@ -1619,9 +1619,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-anyhow 1.0.104
+anyhow 1.0.105
 License: MIT OR Apache-2.0
-Source: https://crates.io/crates/anyhow/1.0.104
+Source: https://crates.io/crates/anyhow/1.0.105
 
 --- LICENSE-APACHE ---
                               Apache License
