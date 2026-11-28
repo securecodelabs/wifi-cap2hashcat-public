@@ -2,10 +2,11 @@
 
 Offline Rust CLI and library for converting supported WPA2-PSK authentication captures to Hashcat mode 22000 (`WPA*02` EAPOL records). This tool converts existing files; it does not capture traffic or recover passwords.
 
-Version **0.2.7** updates dependencies, build tools, and the Ubuntu 26.04
-container base. Source builds now require Rust 1.87 or newer; release binaries
-are built with Rust 1.90.0. Direct pipelines into WiFi GPU 0.17.0 or newer
-remain supported.
+Version **0.3.0** adds the separate `wifi-capture-synth` executable for generating
+known-password PCAP/PCAPNG test captures. Windows and Linux release archives
+include both executables. Source builds require Rust 1.87 or newer; release
+binaries are built with Rust 1.90.0. Direct pipelines into WiFi GPU 0.17.0 or
+newer remain supported.
 The converter reads embedded FZ WiFi metadata from PCAPNG and includes it in
 conversion reports under `embedded_metadata`, with section identity. The original
 packet evidence alone determines SSIDs, profiles and usable pairs. Embedded
@@ -13,6 +14,21 @@ packet evidence alone determines SSIDs, profiles and usable pairs. Embedded
 Malformed, duplicated, oversized or inconsistent recognized metadata fails the
 conversion; ordinary third-party PCAPNG without this metadata remains supported.
 Existing PCAP inputs and optional JSON sidecars continue to work.
+
+## Generate synthetic test captures
+
+The separate `wifi-capture-synth` executable creates deterministic PCAP/PCAPNG
+fixtures with a supplied password and full or partial EAPOL exchanges. It prints
+a constrained WiFi GPU mask and candidate count. For example:
+
+```sh
+cargo +1.90.0 build --release --locked --bin wifi-capture-synth
+target/release/wifi-capture-synth --output full.pcapng --password ABCDEF12
+```
+
+This suggests `ABCD?H?H?H?H` (65,536 candidates). See
+[synthetic captures](docs/synthetic.md) for partial and negative fixtures,
+Windows commands and the converter/GPU/API/client validation harness.
 
 ## Pipe into WiFi GPU
 
@@ -167,7 +183,7 @@ excluded from Git.
 ## Releases and licensing
 
 Version tags run the gated release workflow after tests and security checks.
-Linux x86-64 tar archives and Windows x86-64 ZIP archives contain the executable
+Linux x86-64 tar archives and Windows x86-64 ZIP archives contain both executables
 under `bin/`, documentation and license notices under `share/wifi-cap2hashcat/`,
 source commit provenance and SHA-256 checksums. Published releases are immutable.
 A regular source push does not publish a binary release.
