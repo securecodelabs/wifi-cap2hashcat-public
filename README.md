@@ -1,8 +1,12 @@
 # wifi-cap2hashcat
 
+Version **0.4.0**. See the [matched v2 releases, examples and upgrade procedure](docs/v2-release.md).
+
 Offline Rust CLI and library for converting supported WPA2-PSK authentication captures to Hashcat mode 22000 (`WPA*02` EAPOL records). This tool converts existing files; it does not capture traffic or recover passwords.
 
-Version **0.3.0** adds the separate `wifi-capture-synth` executable for generating
+Version **0.4.0** extends the separate `wifi-capture-synth` executable with UTF-8
+passwords, explicit v2 recovery examples and independently checked MIC fixtures.
+The generator produces
 known-password PCAP/PCAPNG test captures. Windows and Linux release archives
 include both executables. Source builds require Rust 1.87 or newer; release
 binaries are built with Rust 1.90.0. Direct pipelines into WiFi GPU 0.17.0 or
@@ -35,7 +39,7 @@ Windows commands and the converter/GPU/API/client validation harness.
 With both executables on PATH, send the converted hashes directly to WiFi GPU:
 
 ```sh
-wifi-cap2hashcat capture.pcapng | wifi-gpu recover --hashes - --backend opencl --wordlist words.txt
+wifi-cap2hashcat capture.pcapng | wifi-gpu recover --mode wordlist --hashes - --backend opencl --wordlist words.txt
 ```
 
 The converter writes HC22000 records to stdout; WiFi GPU reads stdin and checks

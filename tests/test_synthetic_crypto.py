@@ -14,15 +14,20 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class SyntheticCrypto(unittest.TestCase):
     def test_all_message_mics_and_replay_fields(self):
+        self.verify_capture('ABCDEF12', '4', 'ABCD?H?H?H?H')
+        self.verify_capture('ąžuolas1', '0', 'ąžuolas1')
+
+    def verify_capture(self, password, unknown, pattern):
         binary = Path(os.environ.get('WIFI_TEST_SYNTH', ROOT / 'target/debug' /
                       ('wifi-capture-synth.exe' if os.name == 'nt' else 'wifi-capture-synth'))).resolve()
         self.assertTrue(binary.is_file(), 'Build the synthetic executable before Python tests')
         with tempfile.TemporaryDirectory() as temporary:
             capture = Path(temporary) / 'oracle.pcap'
-            result = subprocess.run([str(binary), '--output', str(capture), '--password', 'ABCDEF12',
+            result = subprocess.run([str(binary), '--output', str(capture), '--password', password,
+                                     '--unknown-suffix', unknown,
                                      '--ssid', 'independent-oracle', '--json'], check=True,
-                                    capture_output=True, text=True, timeout=15)
-            self.assertEqual(json.loads(result.stdout)['pattern'], 'ABCD?H?H?H?H')
+                                    capture_output=True, text=True, encoding='utf-8', timeout=15)
+            self.assertEqual(json.loads(result.stdout)['pattern'], pattern)
             raw = capture.read_bytes()
         self.assertEqual(struct.unpack('<IHHIIII', raw[:24]), (0xa1b2c3d4, 2, 4, 0, 0, 65535, 105))
         frames, offset = [], 24
@@ -39,7 +44,7 @@ class SyntheticCrypto(unittest.TestCase):
         ap, sta = frames[1][10:16], frames[1][4:10]
         messages = [bytearray(frame[32:]) for frame in frames[1:]]
         anonce, snonce = messages[0][17:49], messages[1][17:49]
-        pmk = hashlib.pbkdf2_hmac('sha1', b'ABCDEF12', b'independent-oracle', 4096, 32)
+        pmk = hashlib.pbkdf2_hmac('sha1', password.encode('utf-8'), b'independent-oracle', 4096, 32)
         context = min(ap, sta) + max(ap, sta) + min(anonce, snonce) + max(anonce, snonce)
         ptk = b''.join(hmac.digest(pmk, b'Pairwise key expansion\0' + context + bytes([i]), 'sha1')
                        for i in range(4))[:64]

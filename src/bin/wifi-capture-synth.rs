@@ -19,7 +19,7 @@ struct Args {
     /// New capture file. Existing files are never overwritten.
     #[arg(short, long)]
     output: PathBuf,
-    /// Known test passphrase: 8..63 printable ASCII bytes.
+    /// Known test passphrase: 8..63 UTF-8 bytes, without control characters.
     #[arg(long)]
     password: String,
     #[arg(long, default_value = "synthetic-wifi-lab")]
@@ -29,7 +29,7 @@ struct Args {
     format: Option<CaptureFormat>,
     #[arg(long, value_enum, default_value = "full")]
     handshake: Handshake,
-    /// Wildcard this many trailing password bytes in the suggested GPU mask.
+    /// Wildcard this many trailing password bytes; must end on a UTF-8 character boundary.
     #[arg(long, default_value_t = 4, value_parser = clap::value_parser!(u8).range(0..=8))]
     unknown_suffix: u8,
     /// Print a machine-readable summary including the known test password.
@@ -88,7 +88,11 @@ fn run(args: Args) -> Result<()> {
         writeln!(stdout, "Synthetic capture: {}", summary["output"])?;
         writeln!(stdout, "EAPOL messages: {}", summary["eapol_messages"])?;
         writeln!(stdout, "Known test password: {}", summary["password"])?;
-        writeln!(stdout, "WiFi GPU --mask: {}", summary["pattern"])?;
+        writeln!(
+            stdout,
+            "WiFi GPU --mode mask --mask: {}",
+            summary["pattern"]
+        )?;
         writeln!(stdout, "Candidates: {}", summary["candidate_count"])?;
         if !args.handshake.recoverable() {
             writeln!(

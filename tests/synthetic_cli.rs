@@ -69,7 +69,7 @@ fn both_containers_have_full_partial_and_negative_exchanges() {
 fn passwords_ssids_formats_and_output_conflicts_are_validated() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("test.pcapng");
-    for password in ["ABCD", "1234567", &"x".repeat(64), "pass\nword", "pässword"] {
+    for password in ["ABCD", "1234567", &"x".repeat(64), "pass\nword"] {
         assert!(
             !generator()
                 .arg("--output")
@@ -146,6 +146,8 @@ fn masks_escape_literals_and_report_exact_candidate_counts() {
         (1, "abcdef12", "4", "abcd?h?h?h?h", 65536),
         (2, "ABCDEF12", "0", "ABCDEF12", 1),
         (3, "ABCDEF12", "8", "?H?H?H?H?H?H?H?H", 4294967296_u64),
+        (4, "ąžuolas1", "0", "ąžuolas1", 1),
+        (5, "passwordą", "2", "password?b?b", 65536),
     ] {
         let info = summary(
             generator()

@@ -51,10 +51,10 @@ def wait_ready(api, port):
 
 
 def recover_api(args, url, hashes, info):
-    preview = client(args, url, 'pattern', 'preview', info['pattern'])
-    if preview['candidate_count'] != info['candidate_count']:
+    preview = client(args, url, 'preview', '--mode', 'mask', '--mask', info['pattern'])
+    if int(preview['raw_candidates']) != info['candidate_count']:
         raise RuntimeError('Generator and API candidate counts disagree')
-    job = client(args, url, 'submit', hashes, '--pattern', info['pattern'], '--runtime', '90')
+    job = client(args, url, 'submit', hashes, '--mode', 'mask', '--mask', info['pattern'], '--time-limit', '90')
     deadline = time.monotonic() + 100
     while time.monotonic() < deadline:
         detail = client(args, url, 'status', job['id'])
@@ -71,7 +71,7 @@ def recover_api(args, url, hashes, info):
 
 def cases(args, directory, url):
     results = []
-    backend = ['--cpu', '--threads', '2'] if args.backend == 'cpu' else ['--backend', 'hip']
+    backend = ['--backend', 'cpu', '--cpu-threads', '2'] if args.backend == 'cpu' else ['--backend', 'hip']
     for format_name in ('pcap', 'pcapng'):
         for mode in ('full', 'm1-m2', 'm2-m3', 'm2-only'):
             name = f'{mode}-{format_name}'
@@ -86,14 +86,14 @@ def cases(args, directory, url):
                     0 if recoverable else 2)
             if recoverable:
                 output = directory / f'{name}.result.json'
-                command([args.engine, 'recover', '--hashes', hashes, '--mask', info['pattern'],
-                         '--output', output, '--runtime', '90', *backend])
+                command([args.engine, 'recover', '--mode', 'mask', '--hashes', hashes, '--mask', info['pattern'],
+                         '--results-file', output, '--time-limit', '90', *backend])
                 verified(json.loads(output.read_text()))
                 recover_api(args, url, hashes, info)
             else:
                 if hashes.exists() or json.loads(report.read_text())['exports']:
                     raise RuntimeError('M2-only negative fixture unexpectedly exported a hash')
-                rejected = client(args, url, 'submit', capture, '--pattern', info['pattern'], expected=1)
+                rejected = client(args, url, 'submit', capture, '--mode', 'mask', '--mask', info['pattern'], expected=1)
                 if '400' not in rejected.stderr:
                     raise RuntimeError('API did not reject raw M2-only capture input with HTTP 400')
             results.append({'fixture': name, 'recoverable': recoverable, 'pattern': info['pattern'],
@@ -110,9 +110,10 @@ def run(args, directory):
     with tempfile.TemporaryDirectory(prefix='synthetic-api-', dir=directory) as temporary:
         with (Path(temporary) / 'api.log').open('wb') as log:
             invocation = [str(args.api), '--listen', f'127.0.0.1:{port}', '--data-dir', temporary,
-                          '--engine', str(args.engine)]
+                          '--engine', str(args.engine), '--wordlists', str(args.wordlists),
+                          '--wordlists-config', str(args.catalog)]
             if args.backend == 'cpu':
-                invocation.append('--cpu')
+                invocation.extend(['--backend', 'cpu'])
             api = subprocess.Popen(invocation, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
             try:
                 wait_ready(api, port)
@@ -131,7 +132,7 @@ def run(args, directory):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('generator', 'converter', 'engine', 'api', 'client'):
+    for name in ('generator', 'converter', 'engine', 'api', 'client', 'wordlists', 'catalog'):
         parser.add_argument('--' + name, type=lambda value: Path(value).resolve(), required=True)
     parser.add_argument('--backend', choices=('cpu', 'hip'), default='cpu')
     parser.add_argument('--unknown-suffix', type=int, choices=range(9), default=4)

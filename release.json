@@ -1,6 +1,9 @@
 {
   "project": "wifi-cap2hashcat",
-  "executables": ["wifi-cap2hashcat", "wifi-capture-synth"],
+  "executables": [
+    "wifi-cap2hashcat",
+    "wifi-capture-synth"
+  ],
   "files": {
     "share/wifi-cap2hashcat/README.md": "README.md",
     "share/wifi-cap2hashcat/Cargo.lock": "Cargo.lock",
@@ -14,6 +17,7 @@
     "share/wifi-cap2hashcat/docs/pipeline.md": "docs/pipeline.md",
     "share/wifi-cap2hashcat/docs/synthetic.md": "docs/synthetic.md",
     "share/wifi-cap2hashcat/CONTRIBUTING.md": "CONTRIBUTING.md",
-    "share/wifi-cap2hashcat/SECURITY.md": "SECURITY.md"
+    "share/wifi-cap2hashcat/SECURITY.md": "SECURITY.md",
+    "share/wifi-cap2hashcat/docs/v2-release.md": "docs/v2-release.md"
   }
 }

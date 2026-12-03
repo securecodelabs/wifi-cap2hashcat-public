@@ -10,10 +10,10 @@ With the converter and WiFi GPU 0.17.0 or newer on PATH:
 ```sh
 set -o pipefail
 wifi-cap2hashcat capture.pcapng |
-  wifi-gpu recover --hashes - --cpu --wordlist words.txt --output results.json
+  wifi-gpu recover --mode wordlist --hashes - --backend cpu --wordlist words.txt --results-file results.json
 ```
 
-On a host with a working GPU runtime, select its backend instead of `--cpu`.
+On a host with a working GPU runtime, select its backend instead of `--backend cpu`.
 See [the pipeline guide](pipeline.md) for NVIDIA OpenCL/Vulkan examples, a
 synthetic walkthrough and checkpoint/resume. WiFi GPU versions before 0.17.0 do
 not include stdin support.
