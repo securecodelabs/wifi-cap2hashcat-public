@@ -14,9 +14,9 @@ Windows and Linux [release archives](https://github.com/securecodelabs/wifi-cap2
 .\target\release\wifi-capture-synth.exe --output full.pcapng --password ABCDEF12
 .\target\release\wifi-capture-synth.exe --output partial.pcap --password ABCDEF12 --handshake m1-m2
 .\target\release\wifi-cap2hashcat.exe full.pcapng --output full.hc22000
-wifi-gpu recover --hashes full.hc22000 --backend hip --mask 'ABCD?H?H?H?H'
-wifi-recovery-client pattern preview 'ABCD?H?H?H?H'
-wifi-recovery-client submit full.hc22000 --pattern 'ABCD?H?H?H?H' --runtime 2m
+wifi-gpu recover --mode mask --hashes full.hc22000 --backend hip --mask 'ABCD?H?H?H?H'
+wifi-recovery-client preview --mode mask --mask 'ABCD?H?H?H?H'
+wifi-recovery-client submit full.hc22000 --mode mask --mask 'ABCD?H?H?H?H' --time-limit 2m
 ```
 
 The chosen password `ABCDEF12` is eight uppercase hexadecimal characters. WiFi
@@ -60,8 +60,8 @@ No hostap source is incorporated.
 
 ## Cross-project validation
 
-`scripts/test-synthetic-pipeline.py` accepts paths to all five native executables:
-the new generator, converter, WiFi GPU, recovery API and recovery client. It
+`scripts/test-synthetic-pipeline.py` accepts paths to all six native executables:
+the generator, converter, WiFi GPU, recovery API, recovery client and wordlists helper, plus the helper catalog. It
 starts its own loopback API with temporary job storage. It does not use the
 configured live service. Use a new output directory to retain the eight fixtures,
 conversion reports, direct recovery results and `validation.json`:
@@ -71,6 +71,7 @@ python scripts/test-synthetic-pipeline.py \
   --generator /path/to/wifi-capture-synth --converter /path/to/wifi-cap2hashcat \
   --engine /path/to/wifi-gpu --api /path/to/wifi-recovery-api \
   --client /path/to/wifi-recovery-client --backend hip \
+  --wordlists /path/to/wifi-wordlists --catalog /path/to/catalog.toml \
   --output-dir captures/synthetic-validation
 ```
 
@@ -104,3 +105,7 @@ The tested generator executable SHA-256 values are:
 
 These identify the initial development builds, not published release assets.
 Use the release archive's checksum and bundled `SHA256SUMS` for release binaries.
+
+UTF-8 test passwords are supported, for example `--password 'ąžuolas1' --unknown-suffix 1`. Lengths and unknown suffixes count bytes. The suffix must start at a UTF-8 character boundary. Non-ASCII unknown bytes use `?b`; a one-byte unknown decimal suffix uses `?d`. The generated mask must be passed with `--mode mask --mask` to the v2 engine/client.
+
+The matched-source v2 test is `wifi-recovery-deploy-public/tests/acceptance.py local`, taking explicit API/client/engine/helper/generator/converter paths. It generates both PCAP and PCAPNG, converts them and actually recovers ASCII, Lithuanian and transliterated passwords through the real client/API. The standalone synthetic pipeline also requires `--wordlists` and `--catalog` for the v2 API.

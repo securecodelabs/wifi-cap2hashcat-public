@@ -11,7 +11,7 @@ support `--hashes -`. Converter 0.2.6 includes this guide in its binary packages
 Examples assume both executables are on PATH. You can substitute their full
 paths; in PowerShell use `&` before a quoted executable path. Keep WiFi GPU's
 `kernels/` directory next to its executable. Confirm stdin support with
-`wifi-gpu recover --help`, which must describe `--hashes -`.
+`wifi-gpu recover --mode mask --help`, which must describe `--hashes -`.
 
 Use a single capture file and omit the converter's `--output` option so its hash
 records go to stdout. `--directory` is a batch-to-files workflow, not this pipe.
@@ -22,7 +22,7 @@ With both executables on PATH:
 
 ```powershell
 wifi-cap2hashcat capture.pcapng |
-  wifi-gpu recover --hashes - --backend opencl --device 0 --wordlist words.txt --output results.json
+  wifi-gpu recover --mode wordlist --hashes - --backend opencl --device-index 0 --wordlist words.txt --results-file results.json
 ```
 
 Use `--backend vulkan` to select Vulkan. Both backends were verified with a
@@ -31,7 +31,7 @@ also accepts classic `.pcap` input.
 
 ```powershell
 wifi-cap2hashcat capture.pcap |
-  wifi-gpu recover --hashes - --backend vulkan --device 0 --wordlist words.txt --output vulkan-results.json
+  wifi-gpu recover --mode wordlist --hashes - --backend vulkan --device-index 0 --wordlist words.txt --results-file vulkan-results.json
 ```
 
 To inspect the converted records without testing password candidates:
@@ -45,11 +45,11 @@ wifi-cap2hashcat capture.pcapng | wifi-gpu inspect --hashes -
 ```sh
 set -o pipefail
 wifi-cap2hashcat capture.pcapng |
-  wifi-gpu recover --hashes - --cpu --wordlist words.txt --output results.json
+  wifi-gpu recover --mode wordlist --hashes - --backend cpu --wordlist words.txt --results-file results.json
 ```
 
 This CPU command was verified on Ubuntu 26.04 under WSL. On a Linux host with a
-working GPU runtime, replace `--cpu` with the appropriate backend option.
+working GPU runtime, replace `--backend cpu` with the appropriate backend option.
 NVIDIA GPU access was unavailable in the local WSL test environment.
 
 For example, on a Linux host where OpenCL device 0 is available:
@@ -58,7 +58,7 @@ For example, on a Linux host where OpenCL device 0 is available:
 wifi-gpu devices --backend opencl
 set -o pipefail
 wifi-cap2hashcat capture.pcapng |
-  wifi-gpu recover --hashes - --backend opencl --device 0 --wordlist words.txt --output gpu-results.json
+  wifi-gpu recover --mode wordlist --hashes - --backend opencl --device-index 0 --wordlist words.txt --results-file gpu-results.json
 ```
 
 The converter itself needs no GPU. GPU selection belongs to WiFi GPU.
@@ -83,7 +83,7 @@ demo.mkdir(parents=True)
 (demo / "words.txt").write_bytes(b"incorrect-password\nsynthetic-test-password\n")
 '@ | python -
 wifi-cap2hashcat .tools/pipe-demo/synthetic.pcapng |
-  wifi-gpu recover --hashes - --backend opencl --wordlist .tools/pipe-demo/words.txt
+  wifi-gpu recover --mode wordlist --hashes - --backend opencl --wordlist .tools/pipe-demo/words.txt
 ```
 
 Ubuntu Bash:
@@ -101,7 +101,7 @@ demo.mkdir(parents=True)
 PY
 set -o pipefail
 wifi-cap2hashcat .tools/pipe-demo/synthetic.pcapng |
-  wifi-gpu recover --hashes - --cpu --wordlist .tools/pipe-demo/words.txt
+  wifi-gpu recover --mode wordlist --hashes - --backend cpu --wordlist .tools/pipe-demo/words.txt
 ```
 
 Expected result: SSID `cipher-test-lab`, password `synthetic-test-password`,
@@ -122,8 +122,8 @@ same parser limits as a hash file. Empty or malformed input fails. Candidate
 wordlists remain ordinary files. Bash `pipefail` also reports an upstream
 converter failure in the pipeline exit status.
 
-Add `--session recovery.session` to checkpoint a job. To resume, repeat the same
-pipe and candidate options with `--resume recovery.session`. The piped hash bytes
+Add `--checkpoint-file recovery.session` to checkpoint a job. To resume, repeat the same
+pipe and candidate options with `--resume-from recovery.session`. The piped hash bytes
 must be identical, including line endings; changed input is rejected.
 
 For example, in Bash, save the conversion report and recovery checkpoint:
@@ -131,15 +131,15 @@ For example, in Bash, save the conversion report and recovery checkpoint:
 ```sh
 set -o pipefail
 wifi-cap2hashcat capture.pcapng --report conversion.json |
-  wifi-gpu recover --hashes - --cpu --wordlist words.txt --output results.json --session recovery.session
+  wifi-gpu recover --mode wordlist --hashes - --backend cpu --wordlist words.txt --results-file results.json --checkpoint-file recovery.session
 ```
 
-After an interrupted job, repeat the pipe with `--resume`:
+After an interrupted job, repeat the pipe with `--resume-from`:
 
 ```sh
 set -o pipefail
 wifi-cap2hashcat capture.pcapng |
-  wifi-gpu recover --hashes - --cpu --wordlist words.txt --output results.json --resume recovery.session
+  wifi-gpu recover --mode wordlist --hashes - --backend cpu --wordlist words.txt --results-file results.json --resume-from recovery.session
 ```
 
 Omit `--report conversion.json` on resume to avoid replacing the existing

@@ -76,8 +76,8 @@ pub fn generate(
         "SSID must contain 1..32 UTF-8 bytes"
     );
     ensure!(
-        (8..=63).contains(&password.len()) && password.bytes().all(|b| (32..=126).contains(&b)),
-        "Password must contain 8..63 printable ASCII bytes"
+        (8..=63).contains(&password.len()) && !password.chars().any(char::is_control),
+        "Password must contain 8..63 UTF-8 bytes without control characters"
     );
     let (pattern, candidate_count) = pattern::suggest(password, usize::from(unknown))?;
     let mut packets = vec![(0, frames::beacon(ssid.as_bytes()))];
