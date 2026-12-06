@@ -1,4 +1,5 @@
 mod batch;
+mod output_lock;
 
 use anyhow::{Context, Result, ensure};
 use clap::Parser;
@@ -191,6 +192,17 @@ fn convert_file(
     } else {
         None
     };
+    let _locks = output_lock::OutputLocks::acquire(
+        output
+            .iter()
+            .chain(report_path.iter())
+            .map(PathBuf::as_path),
+    )?;
+    // Another writer may have finished between the initial checks and locking.
+    // Check both destinations before publishing either member of the pair.
+    for path in output.iter().chain(report_path.iter()) {
+        check_destination(path, overwrite)?;
+    }
     let report_temp = report_path
         .as_ref()
         .zip(report_bytes.as_ref())

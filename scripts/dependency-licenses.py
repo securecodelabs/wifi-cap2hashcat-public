@@ -25,6 +25,13 @@ def render():
         # r-efi publishes its licensing terms in README.md, not a separate file.
         if not files and package['name'] == 'r-efi':
             files = [root / 'README.md']
+        # winapi's import-library crates refer to the parent project's licenses
+        # in src/lib.rs but omit those files from their published packages.
+        if not files and package['name'] in {
+                'winapi-i686-pc-windows-gnu', 'winapi-x86_64-pc-windows-gnu'}:
+            winapi = next(p for p in metadata['packages'] if p['name'] == 'winapi')
+            upstream = Path(winapi['manifest_path']).parent
+            files = [upstream / 'LICENSE-APACHE', upstream / 'LICENSE-MIT']
         if not files:
             raise RuntimeError('Missing license texts for ' + package['name'])
         sections.append(f"\n{'=' * 72}\n{package['name']} {package['version']}\n"

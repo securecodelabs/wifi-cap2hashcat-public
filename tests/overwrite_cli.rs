@@ -47,7 +47,7 @@ fn overwrite_replaces_single_hash_and_report_only_when_requested() {
     let value: Value = serde_json::from_slice(&fs::read(&report).unwrap()).unwrap();
     assert_eq!(value["exports"].as_array().unwrap().len(), 1);
     assert_eq!(fs::read(&input).unwrap(), capture());
-    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 3); // no temp files remain
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 4); // outputs plus persistent lock directory
 }
 
 #[test]
