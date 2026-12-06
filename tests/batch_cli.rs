@@ -410,7 +410,7 @@ fn output_dir_creates_nested_destination_and_preserves_sources() {
             .unwrap()
             .contains("input captures")
     );
-    assert_eq!(fs::read_dir(&output).unwrap().count(), 4);
+    assert_eq!(fs::read_dir(&output).unwrap().count(), 5); // Includes output locks.
     assert_eq!(fs::read_dir(&input).unwrap().count(), 3);
     assert_eq!(
         fs::read(input.join("first capture.pcap")).unwrap(),
@@ -511,7 +511,7 @@ fn output_dir_preserves_collision_and_no_pair_behavior() {
         .output()
         .unwrap();
     assert_eq!(result.status.code(), Some(1));
-    assert_eq!(fs::read_dir(&output).unwrap().count(), 1);
+    assert_eq!(fs::read_dir(&output).unwrap().count(), 2); // Report and output locks.
     assert_eq!(report(&output, "empty")["exports"], json!([]));
     assert!(!dir.path().join("empty.conversion.json").exists());
 }

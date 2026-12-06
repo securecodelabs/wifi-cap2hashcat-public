@@ -1,6 +1,10 @@
 # wifi-cap2hashcat
 
-Version **0.4.0**. See the [matched v2 releases, examples and upgrade procedure](docs/v2-release.md).
+Version **0.4.1**. See the [matched v2 releases, examples and upgrade procedure](docs/v2-release.md).
+
+Version **0.4.1** prevents concurrent conversions from mixing hashes and reports
+when they share either output destination. Contending commands fail with
+`Output is busy`; retry after the current writer finishes.
 
 Offline Rust CLI and library for converting supported WPA2-PSK authentication captures to Hashcat mode 22000 (`WPA*02` EAPOL records). This tool converts existing files; it does not capture traffic or recover passwords.
 
@@ -114,6 +118,8 @@ By default, existing outputs and reports are preserved. A conflicting destinatio
 ```
 
 `--overwrite` replaces regular hash and conversion report files after successful conversion, using complete, synchronized temporary files. It does not permit replacing input captures, matching source JSON sidecars, directories or symlinks. Matching sidecars for all captures in a batch are protected, including a sidecar whose name happens to match another capture's output report. Malformed captures leave prior outputs unchanged. Hash and report publication remain separate operations; check the exit status if an I/O error occurs.
+
+Concurrent writers to either destination fail with `Output is busy` before publishing either file. Both destinations stay locked through publication. Small `.wifi-output-locks` directories remain beside the outputs; leave them in place while commands may run. Locks release automatically when a process exits, including after a crash. This prevents competing writers from mixing hash/report pairs; it does not make the two-file write atomic against power loss or unrelated programs.
 
 If two inputs would produce the same output basename (for example, `sample.pcap` and `sample.pcapng`), both are rejected before either is converted, even with `--overwrite`; rename one input and its matching sidecar. Basename collision checks are case-insensitive. Re-running a directory without `--overwrite` reports existing results as failures and still processes new captures. Do not use `--output` or `--report` in directory mode because names are automatic.
 
