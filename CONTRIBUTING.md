@@ -35,5 +35,9 @@ The Docker build runs the Rust tests on Ubuntu 26.04. The smoke test checks the
 runtime OS, default user, license files, conversions and CLI exit behavior.
 
 Prepare release archives only from tested builds. Release tags must match the
-package version. A normal source push does not publish a binary release; create
-and push a version tag only when publication is explicitly requested.
+package version. After local validation and merging the reviewed changes, create
+and push a version tag only when publication is explicitly requested. The tag
+starts the Release workflow, which checks, builds, packages and publishes the
+release. Let GitHub Actions publish; do not create the same release locally.
+Verify the published artifacts before deployment. Published assets are immutable.
+A normal source push does not publish a binary release.
