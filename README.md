@@ -192,7 +192,9 @@ excluded from Git.
 
 ## Releases and licensing
 
-Version tags run the gated release workflow after tests and security checks.
+Version tags run the gated Release workflow: tests and security checks, then
+platform builds, packaging and publication. GitHub Actions publishes the release;
+local builds validate changes before tagging.
 Linux x86-64 tar archives and Windows x86-64 ZIP archives contain both executables
 under `bin/`, documentation and license notices under `share/wifi-cap2hashcat/`,
 source commit provenance and SHA-256 checksums. Published releases are immutable.
