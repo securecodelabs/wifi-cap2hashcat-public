@@ -41,3 +41,9 @@ starts the Release workflow, which checks, builds, packages and publishes the
 release. Let GitHub Actions publish; do not create the same release locally.
 Verify the published artifacts before deployment. Published assets are immutable.
 A normal source push does not publish a binary release.
+
+CI checks out the event commit SHA. Releases resolve the version tag once and
+pass that SHA to every check and build, then recheck the tag before publication.
+A moved tag fails the release instead of mixing source revisions.
+Both named platform artifacts and their checksums must be present before
+publication; retry all builds if an earlier artifact has expired.
